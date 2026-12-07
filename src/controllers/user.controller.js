@@ -13,8 +13,7 @@ const getAll = catchError(async(req, res) => {
 const create = catchError(async(req, res) => {
     const { userName, email, password } = req.body
     if(!password || password.length < 8){
-    return res.send({ password: 'La contraseña debe tener mínimo 8 caracteres' }).Status(400)
-
+        return res.status(400).json({ password: 'La contraseña debe tener mínimo 8 caracteres' })
     }
     const result = await User.create({ userName, email, password, rol: 'customer'})
     return res.status(201).json(result)

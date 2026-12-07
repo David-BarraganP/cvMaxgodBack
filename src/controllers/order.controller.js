@@ -150,24 +150,25 @@ const getByCode = catchError(async (req, res) => {
 // Admin: cambia el estado. Si se cancela, las piezas vuelven a estar disponibles
 const update = catchError(async(req, res) => {
     const {id} = req.params
-    const {status, paymentMode} = req.body
+    const {status, paymentMethod} = req.body   // <- cambio 1: paymentMethod
 
     const result = await Order.findByPk(id, {include: [OrderItem]})
     if(!result) return res.sendStatus(404)
-    
+
     if(!TRANSITIONS[result.status].includes(status)){
         return res.status(400).json({
             error: `No se puede pasar de "${result.status}" a "${status}"`
         })
     }
 
-    // Si se paga en el local, al entregar se debe registrar cómo pagó el cliente
     const mustRegisterPayment = status === 'delivered' && result.paymentMode === 'in_store'
-    if(mustRegisterPayment && !PAYMENT_METHODS.includes(paymentMode)){
+    if(mustRegisterPayment && !PAYMENT_METHODS.includes(paymentMethod)){   // <- cambio 2: paymentMethod
         return res.status(400).json({
             paymentMethod: 'Indica el método de pago: cash, transfer o card'
         })
     }
+
+    // console.log(Object.keys(result.toJSON()))
 
     await sequelize.transaction(async (t) => {
         await result.update(
@@ -176,15 +177,15 @@ const update = catchError(async(req, res) => {
         )
 
         if(status === 'cancelled'){
-            const ids = result.OrderItem.map((item) => item.productId).filter(Boolean)
+            const ids = result.orderItems.map((item) => item.productId).filter(Boolean)
             await Product.update(
-                 {isAvailable: true},
-                 {where: {id: ids}, transaction: t}
+                {isAvailable: true},
+                {where: {id: ids}, transaction: t}
             )
         }
     })
 
- return res.json(result)
+    return res.json(result)
 });
 
 module.exports = {

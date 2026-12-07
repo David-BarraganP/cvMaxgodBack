@@ -9,13 +9,15 @@ require('dotenv').config();
 const app = express();
 
 // Middlewares 
-app.use(express.json());
-app.use(helmet({
-    crossOriginResourcePolicy: false,
-}));
+
 app.use(cors({
     origin: process.env.FRONTEND_URL ? process.env.FRONTEND_URL.split(',') : true
 }));
+app.use(helmet({
+    crossOriginResourcePolicy: false,
+}));
+app.use(express.json());
+
 
 app.use(router);
 app.get('/', (req, res) => {
